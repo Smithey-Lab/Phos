@@ -99,6 +99,7 @@ $files | ForEach-Object { "$((Get-FileHash $_.FullName).Hash)  $($_.Name)" } | S
 $sums=[IO.File]::ReadAllBytes("$out\SHA256SUMS.txt")
 [IO.File]::WriteAllBytes("$out\SHA256SUMS.sig",$rsa.SignData($sums,[Security.Cryptography.HashAlgorithmName]::SHA256,[Security.Cryptography.RSASignaturePadding]::Pkcs1))
 $rsa.Dispose()
+Invoke-PhosBuild tools/test-package.ps1 @('-Folder',$out)
 Write-Host "Packages in $out"
 if($Publish){
     $repo='Smithey-Lab/Phos-Releases'
