@@ -117,4 +117,3 @@ if($Publish){
     & gh api -X PUT $endpoint -f "message=Promote $tag" -f "content=$([Convert]::ToBase64String([IO.File]::ReadAllBytes("$out\$feed")))" @params --silent
     if($LASTEXITCODE){throw 'Release exists but update channel was not promoted.'}
 }
-

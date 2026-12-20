@@ -70,8 +70,8 @@ Add **F4 → Software Updates** and a link from About. Use the existing WPF pane
 
 **Example operator notice, illustrative only**
 
-> **Phos 1.10.1 available** · Stable · Release date from verified notes  
-> Installed 1.10.0 · Includes a fix for display reconnection.  
+> **Phos 1.10.1 available** · Stable · Release date from verified notes
+> Installed 1.10.0 · Includes a fix for display reconnection.
 > **Update Now**　 **Remind Me Later**　 **What's New**
 
 Put the notice inline on the idle home screen. Show installed and latest verified versions, date of last successful check, last failure separately, channel, progress, previous known-good build, **Check for Updates**, **View Release Notes** and **Restore Previous Version** in settings. Render signed notes as plain text. Show “Unable to check” separately from “Up to date.” After successful restart, confirm the running version privately when safe.
