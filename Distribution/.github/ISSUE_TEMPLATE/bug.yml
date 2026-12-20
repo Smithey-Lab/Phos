@@ -1,0 +1,16 @@
+name: Report a problem
+description: What happened, what did you expect, and how can we reproduce it?
+body:
+  - type: markdown
+    attributes:
+      value: This report is public. Leave out song files, church and personal details, credentials, logs and pairing codes.
+  - type: input
+    id: version
+    attributes:
+      label: Phos version, channel and Windows version
+  - type: textarea
+    id: details
+    attributes:
+      label: What happened, what did you expect, and how can we reproduce it?
+    validations:
+      required: true

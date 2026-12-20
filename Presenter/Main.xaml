@@ -1,0 +1,84 @@
+<Window xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+ Title="Phos Presenter" FontFamily="Segoe UI" FontSize="15" Width="920" Height="724" MinWidth="740" MinHeight="540"
+ Background="#F2F4F5" Foreground="#18232D" WindowStartupLocation="CenterScreen">
+ <Window.Resources>
+  <Style TargetType="Button">
+   <Setter Property="MinHeight" Value="38"/><Setter Property="FontWeight" Value="SemiBold"/>
+   <Setter Property="Padding" Value="12,5"/><Setter Property="Background" Value="#F7F9FA"/>
+   <Setter Property="BorderBrush" Value="#C8D1D7"/><Setter Property="Foreground" Value="#18232D"/>
+   <Setter Property="Template"><Setter.Value><ControlTemplate TargetType="Button">
+    <Border Background="{TemplateBinding Background}" BorderBrush="{TemplateBinding BorderBrush}" BorderThickness="1" Padding="{TemplateBinding Padding}">
+     <ContentPresenter HorizontalAlignment="Center" VerticalAlignment="Center"/>
+    </Border>
+    <ControlTemplate.Triggers>
+     <Trigger Property="IsMouseOver" Value="True"><Setter Property="Opacity" Value="0.82"/></Trigger>
+     <Trigger Property="IsKeyboardFocused" Value="True"><Setter Property="BorderBrush" Value="#008D82"/></Trigger>
+     <Trigger Property="IsPressed" Value="True"><Setter Property="Opacity" Value="0.65"/></Trigger>
+     <Trigger Property="IsEnabled" Value="False"><Setter Property="Opacity" Value="0.45"/></Trigger>
+    </ControlTemplate.Triggers>
+   </ControlTemplate></Setter.Value></Setter>
+  </Style>
+  <Style TargetType="TextBox">
+   <Setter Property="Padding" Value="8,6"/><Setter Property="BorderBrush" Value="#C8D1D7"/>
+  </Style>
+  <Style TargetType="Label">
+   <Setter Property="Padding" Value="0,12,0,5"/><Setter Property="Foreground" Value="#465667"/>
+  </Style>
+ </Window.Resources>
+ <DockPanel Background="#F2F4F5">
+  <Border DockPanel.Dock="Top" Background="White" Padding="24,15" BorderBrush="#D9DFE3" BorderThickness="0,0,0,1">
+   <DockPanel>
+    <TextBlock DockPanel.Dock="Right" VerticalAlignment="Center" Foreground="#465667" Name="AudioStatus" Text="Private LAN   ·   Audio off"/>
+    <TextBlock FontSize="24" FontWeight="SemiBold"><Run Foreground="#006B64">Phos</Run> Presenter</TextBlock>
+   </DockPanel>
+  </Border>
+  <Border DockPanel.Dock="Bottom" Background="White" Padding="22,16" BorderBrush="#D9DFE3" BorderThickness="0,1,0,0">
+   <DockPanel>
+    <Button Name="Action" DockPanel.Dock="Right" Background="#006B64" BorderBrush="#006B64" Foreground="White" Content="Request to present" MinWidth="176" IsEnabled="False"/>
+    <Button Name="Stop" DockPanel.Dock="Right" Margin="0,0,10,0" Content="Stop" IsEnabled="False"/>
+    <StackPanel VerticalAlignment="Center" Margin="0,0,12,0">
+     <TextBlock Name="Status" Text="Choose a slideshow to preview it here." TextWrapping="Wrap" FontWeight="SemiBold"/>
+     <TextBlock Name="Hint" Foreground="#465667" TextWrapping="Wrap"/>
+     <CheckBox Name="Match" Margin="0,6,0,0" Visibility="Collapsed" Content="All 12 characters match the operator’s screen"/>
+    </StackPanel>
+   </DockPanel>
+  </Border>
+  <ScrollViewer VerticalScrollBarVisibility="Auto">
+   <Grid Margin="22" MinHeight="374">
+    <Grid.ColumnDefinitions><ColumnDefinition Width="284"/><ColumnDefinition Width="16"/><ColumnDefinition/></Grid.ColumnDefinitions>
+    <Border Background="White" Padding="18" BorderBrush="#D9DFE3" BorderThickness="1">
+     <StackPanel Name="Details">
+      <TextBlock FontSize="19" FontWeight="SemiBold" Text="Connect to Phos"/>
+      <Label Target="{Binding ElementName=Room}" Content="Room address"/>
+      <ComboBox Name="Room" Height="36" IsEditable="True" VerticalContentAlignment="Center"/>
+      <TextBlock Name="SearchHint" Foreground="#465667" FontSize="13" TextWrapping="Wrap" Margin="0,5,0,10" Text="Enter the IP shown in Connect or search."/>
+      <Button Name="Find" Content="Find rooms"/>
+      <Label Target="{Binding ElementName=Guest}" Content="Your name"/>
+      <TextBox Name="Guest" MaxLength="48"/>
+      <Label Target="{Binding ElementName=Code}" Content="Six-digit code"/>
+      <PasswordBox Name="Code" MaxLength="6" Padding="8,6" BorderBrush="#C8D1D7"/>
+      <Label Target="{Binding ElementName=Audio}" Content="PowerPoint audio"/>
+      <ComboBox Name="Audio" Height="34" VerticalContentAlignment="Center"/>
+      <TextBlock Foreground="#465667" FontSize="13" TextWrapping="Wrap" Margin="0,5,0,0" Text="Includes all sound from the chosen process and its child processes."/>
+     </StackPanel>
+    </Border>
+    <Border Grid.Column="2" Background="White" Padding="18" BorderBrush="#D9DFE3" BorderThickness="1">
+     <DockPanel>
+      <TextBlock DockPanel.Dock="Top" FontSize="19" FontWeight="SemiBold" Text="Slideshow preview"/>
+      <TextBlock DockPanel.Dock="Top" TextWrapping="Wrap" Margin="0,8,0,14" Foreground="#465667"
+        Text="Start Slide Show in PowerPoint, then choose the running show. Sharing stops if its window is hidden, minimized or renamed."/>
+      <StackPanel DockPanel.Dock="Bottom" Name="Selection">
+       <Button Name="Pick" Content="Choose PowerPoint slide show ▾" Background="#D5ECE9" Foreground="#006B64"/>
+       <Button Name="Other" Content="Other window or screen · No slideshow guard" FontSize="13" Margin="0,6,0,0"/>
+      </StackPanel>
+      <TextBlock DockPanel.Dock="Bottom" Name="Source" Margin="0,8,0,12" Foreground="#465667" TextTrimming="CharacterEllipsis" Text="No window selected"/>
+      <Grid Background="#15191D" MinHeight="140">
+       <TextBlock Name="Empty" HorizontalAlignment="Center" VerticalAlignment="Center" Foreground="#C4CED6" Text="Local preview"/>
+       <Grid Name="Bounds"/><Image Name="Preview" Stretch="Uniform" Height="{Binding ActualHeight, ElementName=Bounds}" Width="{Binding ActualWidth, ElementName=Bounds}"/>
+      </Grid>
+     </DockPanel>
+    </Border>
+   </Grid>
+  </ScrollViewer>
+ </DockPanel>
+</Window>

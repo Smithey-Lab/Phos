@@ -1,0 +1,18 @@
+name: Verify Phos
+on: workflow_dispatch
+permissions:
+  contents: read
+jobs:
+  verify:
+    runs-on: windows-2022
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - name: Exercise update recovery
+        shell: powershell
+        run: ./tools/test-update.ps1
+      - name: Compile private rehearsal packages
+        shell: powershell
+        run: ./tools/release.ps1 -Channel Development -SkipLocalTests

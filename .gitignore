@@ -1,0 +1,20 @@
+build/
+bin/
+dist/
+*.log.txt
+Phos.settings.txt
+Phos.recovery.xml
+Phos.recovery.xml.tmp
+shots/
+
+/backups/
+/build-round5/
+Phos.lyrics-cache.txt
+Phos.song-use.txt
+
+/Sample Songs/
+*.pfx
+*.p12
+*.key
+.env
+
