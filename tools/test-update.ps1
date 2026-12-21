@@ -80,6 +80,12 @@ Remove-Item -LiteralPath "$d\fail"
 Invoke-Trial Stable 1.10.0
 Invoke-Trial restore 1.9.0
 Confirm-Test ((Get-ChildItem "$d\Backups" -Directory).Count -eq 3) 'backup each trial'
+Confirm-Test ((Get-ChildItem "$d\versions" -Directory).Count -eq 2) 'retry reuses only an identical package'
+$id=(Get-ChildItem "$d\Backups" -Directory | Select-Object -First 1).Name
+[IO.File]::WriteAllText("$d\pending.txt","1.10.0`n$id")
+[IO.File]::WriteAllText("$d\Data\Phos.settings.txt",'interrupted')
+$p=Start-Process "$d\Phos.exe" -PassThru -WindowStyle Hidden
+Confirm-Test ($p.WaitForExit(15000) -and !$p.ExitCode -and !(Test-Path "$d\pending.txt") -and (Get-Content "$d\Data\Phos.settings.txt") -eq 'original') 'recover an interrupted activation on next launch'
 # GitHub's PowerShell wrapper propagates the last native exit code. The final
 # negative fixture intentionally returned 1 and was asserted above.
 $global:LASTEXITCODE=0

@@ -14,7 +14,7 @@ namespace Phos
     {
         readonly Button updateBadge=new Button { Visibility=Visibility.Collapsed };
         string channel="Stable", updateStatus="", previous="", latest="", lastCheck="Never";
-        bool autoCheck=true, prefetch, updating, staged, notesOpen, serviceHold;
+        bool autoCheck=true, prefetch, updating, staged, notesOpen, serviceHold, confirmingRestart;
         DateTime postpone;
         Update offer;
         string UpdatePrefs { get { return Path.Combine(Update.Data,"updates.xml"); } }
@@ -67,7 +67,7 @@ namespace Phos
             } catch { updateStatus="Could not save update preferences. Check folder permissions."; }
         }
         void CheckUpdates(bool install) {
-            if(updating || !Managed) return;
+            if(updating || confirmingRestart || !Managed) return;
             CheckTopology();
             if(!UpdateIdle) { ShowUpdates(); return; }
             updating=true;
@@ -129,15 +129,21 @@ namespace Phos
             });
         }
         void ChangeVersion(string action) {
+            if(confirmingRestart || closed) return;
             CheckTopology();
             if(!Managed || updating || !UpdateIdle) { ShowUpdates(); return; }
             if(Process.GetProcessesByName("PhosPresenter").Length!=0) {
                 updateStatus="Close Presenter before restarting Phos."; ShowUpdates(); return;
             }
-            if(MessageBox.Show(this,"Close Phos and open version "+(action=="restore"?previous:offer.VersionName)+" now?",
-                "Software Updates",MessageBoxButton.OKCancel,MessageBoxImage.Question,MessageBoxResult.Cancel)!=MessageBoxResult.OK) return;
+            if(action!="restore" && (action!=channel || offer==null || !staged)) return;
+            confirmingRestart=true;
+            try {
+                if(MessageBox.Show(this,"Close Phos and open version "+(action=="restore"?previous:offer.VersionName)+" now?",
+                    "Software Updates",MessageBoxButton.OKCancel,MessageBoxImage.Question,MessageBoxResult.Cancel)!=MessageBoxResult.OK) return;
+            } finally { confirmingRestart=false; }
             CheckTopology();
-            if(!UpdateIdle || Process.GetProcessesByName("PhosPresenter").Length!=0) return;
+            if(!UpdateIdle || overlayKind!="updates" || (action!="restore" && action!=channel) ||
+                Process.GetProcessesByName("PhosPresenter").Length!=0) return;
             try {
                 Process.Start(Path.Combine(Update.Root,"Phos.exe"),"--change "+Process.GetCurrentProcess().Id+" "+action);
                 Close();

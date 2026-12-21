@@ -12,6 +12,7 @@ if($Push){
 $public=@('README.md','CHANGELOG.md','SECURITY.md','channels/README.md','.github/ISSUE_TEMPLATE/bug.yml','.github/ISSUE_TEMPLATE/feature.yml')
 $private=@('build.ps1','.gitignore','.github/workflows/verify.yml','docs/TESTING.md','docs/RELEASE.md','docs/PHOS-UPDATE-PLAN.md',
     'tools/run-qa.ps1','tools/test-update.ps1','tools/test-package.ps1','tools/release.ps1','tools/test-render.ps1','tools/test-connect.ps1','tools/test-powerpoint.ps1','tools/OfficeTest.cs','tools/set-version.ps1','tools/setup-github.ps1')
+$private+=@('tools/build-upgrade-pair.ps1','tools/test-upgrade.ps1')
 $private+=@($public | ForEach-Object {"Distribution/$_"})
 $private+=@(git ls-files --cached --others --exclude-standard -- src Presenter Update | Where-Object {$_ -match '\.(cs|ps1|xaml|manifest|ico)$'})
 function New-PhosRepo($Name,$Visibility,$Source,$Files){

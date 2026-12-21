@@ -2,6 +2,7 @@ using System;
 using System.Diagnostics;
 using System.IO;
 using System.Linq;
+using System.Security.Cryptography;
 using System.Threading;
 using System.Windows.Forms;
 
@@ -41,6 +42,21 @@ namespace Phos
             }
             File.Delete(journal);
         }
+        static bool SameBuild(string installed,string verified) {
+            if((File.GetAttributes(installed)&FileAttributes.ReparsePoint)!=0 ||
+                Directory.GetFileSystemEntries(installed).Length!=Update.Programs.Length) return false;
+            using(var sha=SHA256.Create()) {
+                foreach(var name in Update.Programs) {
+                    string path=Path.Combine(installed,name);
+                    if(!File.Exists(path) || (File.GetAttributes(path)&FileAttributes.ReparsePoint)!=0) return false;
+                    using(var a=File.OpenRead(path))
+                    using(var b=File.OpenRead(Path.Combine(verified,name))) {
+                        if(a.Length!=b.Length || !sha.ComputeHash(a).SequenceEqual(sha.ComputeHash(b))) return false;
+                    }
+                }
+            }
+            return true;
+        }
         static string Stage(string channel,string current) {
             var release=Update.Read(PathAt("Cache",channel+".xml"),channel,current);
             string number=release.VersionName;
@@ -50,7 +66,11 @@ namespace Phos
             try {
                 release.Verify(PathAt("Cache",release.Asset),work);
                 string final=PathAt("versions",number);
-                if(Directory.Exists(final)) Directory.Move(final,work+"-previous");
+                if(Directory.Exists(final)) {
+                    // A retry after rollback can reuse an identical, fully verified copy.
+                    if(SameBuild(final,work)) return number;
+                    Directory.Move(final,work+"-previous");
+                }
                 Directory.Move(work,final);
             } finally {
                 if(Directory.Exists(work)) {

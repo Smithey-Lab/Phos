@@ -10,6 +10,14 @@ Private source and build instructions for Phos and Phos Presenter. Use Windows P
 - Extract the generated portable ZIP to a fresh writable local folder. Launch Phos.exe. The rehearsal key is temporary. A separate development build gets a different key. Never distribute QA packages or install them over a pilot.
 - Use `./tools/setup-github.ps1` for a local audit of the two clean Git snapshots in build/github. Add `-Push` to create and push the repositories with GitHub CLI as Smithey-Lab. The original working tree and its previous history remain local. No force pushes. Review future remote changes before syncing.
 
+## Private upgrade rehearsal
+
+On an interactive Windows desktop with Phos and Presenter closed, run `./tools/build-upgrade-pair.ps1` in Windows PowerShell. The script reads the original 1.10.0 snapshot from the private Git history, rebuilds it and the candidate with one disposable in-memory RSA key, verifies both packages and prints an isolated path. Previous development installations have unrelated keys. They cannot consume these test packages.
+
+For the 1.10.1 rehearsal run `./tools/test-upgrade.ps1 -Pair <path>` from the local checkout with the sample decks available. Test windows will appear. The test opens Settings, checks a local signed feed, confirms an update, uses in-app rollback, upgrades again, and runs standalone recovery. Each transition checks the running program and Presenter versions, settings, usage and a sample deck. It verifies the contents of all four backups. The original 1.10.0 launcher remains in place for this run and can retain an extra copy on repeat installations.
+
+Repeat with `-CandidateLauncher` to check the new launcher and verify that reinstalling identical binaries uses the same directory. App-only updates leave the launcher in place. Fresh installations use the new launcher. Neither rehearsal publishes a release or changes GitHub feeds.
+
 ## Release authority
 
 Use a dedicated Windows signing account. Enroll a separate non-exportable RSA signing key (at least 3072 bits) for metadata in CurrentUser/My. Protect it and arrange recovery before releasing. Keep the same public metadata key across builds. Key replacement requires a planned trust transition. Use a trusted code-signing certificate in the same user's certificate store with Windows SDK signtool and the publisher's HTTPS timestamp service. Keep the private keys out of GitHub and Phos. Confirm publisher identity, distribution rights, third-party notices and reviewed terms first.
