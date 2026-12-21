@@ -80,3 +80,6 @@ Remove-Item -LiteralPath "$d\fail"
 Invoke-Trial Stable 1.10.0
 Invoke-Trial restore 1.9.0
 Confirm-Test ((Get-ChildItem "$d\Backups" -Directory).Count -eq 3) 'backup each trial'
+# GitHub's PowerShell wrapper propagates the last native exit code. The final
+# negative fixture intentionally returned 1 and was asserted above.
+$global:LASTEXITCODE=0

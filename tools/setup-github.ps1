@@ -1,5 +1,5 @@
 # Make clean repositories with no local development history, then optionally create and push them.
-param([switch]$Push)
+param([switch]$Push,[switch]$PrivateOnly)
 $ErrorActionPreference='Stop'
 $root=Split-Path -Parent $PSScriptRoot
 Set-Location $root
@@ -63,4 +63,4 @@ function New-PhosRepo($Name,$Visibility,$Source,$Files){
     }
 }
 New-PhosRepo Phos private $root $private
-New-PhosRepo Phos-Releases public "$root\Distribution" $public
+if(!$PrivateOnly){New-PhosRepo Phos-Releases public "$root\Distribution" $public}

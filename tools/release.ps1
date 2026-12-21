@@ -3,12 +3,13 @@
 param([ValidateSet('Development','Stable','Beta')]$Channel='Development',
       [string]$MetadataThumbprint,[string]$PublisherThumbprint,[string]$TimestampUrl,
       [string]$ApprovedTerms,[string]$Notes,[switch]$Publish,[string]$ConfirmTag,
-      [switch]$SkipLocalTests)
+      [switch]$SkipLocalTests,[Security.Cryptography.RSA]$RehearsalKey)
 $ErrorActionPreference='Stop'
 $root=Split-Path -Parent $PSScriptRoot
 Set-Location $root
 Add-Type -AssemblyName System.IO.Compression.FileSystem,System.Xml.Linq
 $dev=$Channel -eq 'Development'
+if($RehearsalKey -and (!$dev -or $Publish)){throw 'Shared rehearsal keys are for local development only.'}
 $version=[regex]::Match((Get-Content src/Version.cs -Raw),'AssemblyInformationalVersion\("([0-9.]+)"').Groups[1].Value
 if(([version]$version).ToString(3) -ne $version){throw 'Invalid version'}
 $tag="v$version"
@@ -25,8 +26,11 @@ if(!$dev){
     $Notes=(Resolve-Path $Notes).Path
     if(!(Get-Content $ApprovedTerms -Raw).Trim()){throw 'Missing terms'}
 } else {
-    $rsa=New-Object Security.Cryptography.RSACryptoServiceProvider 2048
-    $rsa.PersistKeyInCsp=$false
+    if($RehearsalKey){$rsa=$RehearsalKey}
+    else {
+        $rsa=New-Object Security.Cryptography.RSACryptoServiceProvider 2048
+        $rsa.PersistKeyInCsp=$false
+    }
 }
 function Sign-PhosBinary($File){
     if(!$dev){
@@ -98,7 +102,7 @@ $files=@(Get-ChildItem $out -File)
 $files | ForEach-Object { "$((Get-FileHash $_.FullName).Hash)  $($_.Name)" } | Set-Content "$out\SHA256SUMS.txt" -Encoding Ascii
 $sums=[IO.File]::ReadAllBytes("$out\SHA256SUMS.txt")
 [IO.File]::WriteAllBytes("$out\SHA256SUMS.sig",$rsa.SignData($sums,[Security.Cryptography.HashAlgorithmName]::SHA256,[Security.Cryptography.RSASignaturePadding]::Pkcs1))
-$rsa.Dispose()
+if(!$RehearsalKey){$rsa.Dispose()}
 Invoke-PhosBuild tools/test-package.ps1 @('-Folder',$out)
 Write-Host "Packages in $out"
 if($Publish){
