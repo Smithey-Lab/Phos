@@ -3,7 +3,8 @@
 param([ValidateSet('Development','Stable','Beta')]$Channel='Development',
       [string]$MetadataThumbprint,[string]$PublisherThumbprint,[string]$TimestampUrl,
       [string]$ApprovedTerms,[string]$Notes,[switch]$Publish,[string]$ConfirmTag,
-      [switch]$SkipLocalTests,[Security.Cryptography.RSA]$RehearsalKey)
+      [switch]$SkipLocalTests,[Security.Cryptography.RSA]$RehearsalKey,
+      [switch]$MetadataOnly)
 $ErrorActionPreference='Stop'
 $root=Split-Path -Parent $PSScriptRoot
 Set-Location $root
@@ -15,13 +16,16 @@ if(([version]$version).ToString(3) -ne $version){throw 'Invalid version'}
 $tag="v$version"
 if($Channel -ne 'Stable'){$tag+='-'+$Channel.ToLowerInvariant()}
 if($Publish -and ($dev -or $ConfirmTag -cne $tag)){throw "Publication requires an explicit public channel and -ConfirmTag $tag"}
-if(!$dev -and ($SkipLocalTests -or !$MetadataThumbprint -or !$PublisherThumbprint -or !$ApprovedTerms -or !$Notes -or $TimestampUrl -notlike 'https://*')){throw 'Production requires tests, approved terms, release notes, two signing identities and HTTPS timestamping.'}
+if(!$dev -and ($SkipLocalTests -or !$MetadataThumbprint -or !$ApprovedTerms -or !$Notes)){throw 'Production requires tests, approved terms, release notes and metadata signing.'}
 if(!$dev){
-    if($MetadataThumbprint -eq $PublisherThumbprint){throw 'Use distinct signing credentials.'}
-    $publisher=Get-Item "Cert:\CurrentUser\My\$PublisherThumbprint"
+    if(!$MetadataOnly){
+        if(!$PublisherThumbprint -or $TimestampUrl -notlike 'https://*' -or $MetadataThumbprint -eq $PublisherThumbprint){throw 'Configure a separate publisher identity and HTTPS timestamping.'}
+        $publisher=Get-Item "Cert:\CurrentUser\My\$PublisherThumbprint"
+    } elseif($PublisherThumbprint){throw 'Choose only one publisher mode.'}
     $meta=Get-Item "Cert:\CurrentUser\My\$MetadataThumbprint"
     $rsa=[Security.Cryptography.X509Certificates.RSACertificateExtensions]::GetRSAPrivateKey($meta)
     if(!$rsa -or $rsa.KeySize -lt 3072){throw 'Metadata key unavailable or too small.'}
+    if($rsa.ToXmlString($false) -cne (Get-Content Update/metadata.pub.xml -Raw).Trim()){throw 'This key does not match installed copies of Phos.'}
     $ApprovedTerms=(Resolve-Path $ApprovedTerms).Path
     $Notes=(Resolve-Path $Notes).Path
     if(!(Get-Content $ApprovedTerms -Raw).Trim()){throw 'Missing terms'}
@@ -33,7 +37,7 @@ if(!$dev){
     }
 }
 function Sign-PhosBinary($File){
-    if(!$dev){
+    if(!$dev -and !$MetadataOnly){
         & signtool.exe sign /sha1 $PublisherThumbprint /fd SHA256 /tr $TimestampUrl /td SHA256 $File
         if($LASTEXITCODE -or (Get-AuthenticodeSignature $File).Status -ne 'Valid'){throw "Signing failed for $File"}
     }
@@ -55,7 +59,7 @@ $key="$work\public.xml"
 [IO.File]::WriteAllText($key,$rsa.ToXmlString($false))
 $fw="$env:windir\Microsoft.NET\Framework64\v4.0.30319"
 $opts=@('/target:winexe','/optimize+','/codepage:65001','/nologo','/r:System.Windows.Forms.dll','/r:System.IO.Compression.dll','/r:System.Xml.Linq.dll','/r:Microsoft.CSharp.dll','/win32icon:src\app.ico','/win32manifest:src\app.manifest',"/resource:$key,update.pub")
-if($dev){$opts+='/define:QA'}
+if($dev){$opts+='/define:QA'}else{$opts+="/resource:$ApprovedTerms,LICENSE.txt"}
 Invoke-PhosBuild build.ps1 @('-Out',"$work\app",'-PublicKey',$key)
 Invoke-PhosBuild Presenter/build.ps1 @('-Test')
 Copy-Item "$work\app\Phos.exe" "$bin\Phos.App.exe"
@@ -73,8 +77,8 @@ if($dev){
     New-Item -ItemType Directory "$portable\Data" | Out-Null
     [IO.File]::WriteAllText("$portable\Data\updates.xml",'<updates channel="Development" auto="false" download="false" last="Never" later="2000-01-01T00:00:00Z" latest=""/>')
 } else {
-    Copy-Item $ApprovedTerms "$portable\TERMS.txt"
-    Copy-Item $ApprovedTerms "$out\TERMS.txt"
+    Copy-Item $ApprovedTerms "$portable\LICENSE.txt"
+    Copy-Item $ApprovedTerms "$out\LICENSE.txt"
 }
 $zip="$out\Phos-Update-$version.zip"
 $pack="$out\Phos-Portable-$version.zip"
@@ -85,6 +89,7 @@ $setup="$out\Phos-Setup-$version.exe"
 if($LASTEXITCODE){throw 'Setup compilation failed'}
 Sign-PhosBinary $setup
 $summary=if($Notes){Get-Content -LiteralPath $Notes -Raw -Encoding UTF8}else{'Private update rehearsal. Do not distribute.'}
+if(!$dev -and $MetadataOnly){$summary+="`n`nPhos verifies updates with signed metadata and SHA-256 checksums. The Windows executables have no Authenticode publisher signature. Windows may display an unknown publisher warning."}
 if(!$summary.Trim() -or $summary.Length -gt 8000){throw 'Check release notes length'}
 [IO.File]::WriteAllText("$out\RELEASE-NOTES.md",$summary)
 $x=[xml]'<PhosUpdate schema="1"><notes/></PhosUpdate>'
@@ -106,18 +111,5 @@ if(!$RehearsalKey){$rsa.Dispose()}
 Invoke-PhosBuild tools/test-package.ps1 @('-Folder',$out)
 Write-Host "Packages in $out"
 if($Publish){
-    $repo='Smithey-Lab/Phos-Releases'
-    $extra=if($Channel -eq 'Beta'){'--prerelease'}else{'--latest'}
-    $assets=$files.FullName+@("$out\SHA256SUMS.txt","$out\SHA256SUMS.sig")
-    & gh release create $tag --repo $repo --draft $extra --title "Phos $version ($Channel)" --notes-file "$out\RELEASE-NOTES.md" @assets
-    if($LASTEXITCODE){throw 'Release draft failed'}
-    & gh release edit $tag --repo $repo --draft=false $extra
-    if($LASTEXITCODE){throw 'Promotion failed'}
-    $endpoint="repos/$repo/contents/channels/$feed"
-    $sha=(& gh api "repos/$repo/contents/channels" | ConvertFrom-Json) | Where-Object name -eq $feed | Select-Object -ExpandProperty sha -First 1
-    if($LASTEXITCODE){throw 'Cannot read channels folder.'}
-    $params=@()
-    if($sha){$params+=@('-f',"sha=$sha")}
-    & gh api -X PUT $endpoint -f "message=Promote $tag" -f "content=$([Convert]::ToBase64String([IO.File]::ReadAllBytes("$out\$feed")))" @params --silent
-    if($LASTEXITCODE){throw 'Release exists but update channel was not promoted.'}
+    & "$PSScriptRoot\promote.ps1" -Folder $out -ConfirmTag $tag -Publish
 }

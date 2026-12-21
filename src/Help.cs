@@ -20,7 +20,7 @@ namespace Phos
         }
 
         /// <summary>The project's web page, shown in About Phos when there is one.</summary>
-        const string Website = "";
+        const string Website = "https://github.com/Smithey-Lab/Phos";
 
         const string GlyphCheck = "\uE73E", GlyphMouse = "\uE962";
 
@@ -328,7 +328,7 @@ namespace Phos
             logPart.Children.Add(open);
             row("Log file", logPart);
             row("Settings file", val(Settings.Where));
-            row("License", val("See LICENSE.txt"));
+            row("License", val("MIT · See LICENSE.txt"));
             if (Website.Length > 0) row("Website", val(Website));
             p.Children.Add(grid);
             p.Children.Add(new TextBlock { Text = "Copyright © Phos contributors", FontSize = 13, Foreground = FgFaint, Margin = new Thickness(0, 6, 0, 0) });

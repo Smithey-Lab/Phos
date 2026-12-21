@@ -1,12 +1,15 @@
 # Interactive Windows integration test. Only use the disposable pair created by build-upgrade-pair.
 using namespace System.Windows.Automation
-param([Parameter(Mandatory)][string]$Pair,[switch]$CandidateLauncher)
+param([Parameter(Mandatory)][string]$Pair,[switch]$CandidateLauncher,[version]$StableTarget)
 $ErrorActionPreference='Stop'
 Add-Type -AssemblyName UIAutomationClient,UIAutomationTypes
 Add-Type 'using System.Runtime.InteropServices; public class TrialDialog { [DllImport("user32.dll")] public static extern bool PostMessage(int h,int m,int w,int l); }'
 $root=(Resolve-Path $Pair).Path
-if($root -notmatch '\\build\\pair-[0-9a-f]{32}\\Phos$' -or !(Test-Path "$root\Development\development.xml")){throw 'Use the isolated upgrade pair'}
+if($root -notmatch '\\build\\pair-[0-9a-f]{32}\\Phos$' -or (!$StableTarget -and !(Test-Path "$root\Development\development.xml"))){throw 'Use the isolated upgrade pair'}
 if(Get-Process Phos,Phos.App,PhosPresenter,Phos-test,PhosRecovery -ErrorAction SilentlyContinue){throw 'Close other Phos processes first'}
+$initial=(Get-Content "$root\active.txt" -First 1)
+$targetVersion=if($StableTarget){$StableTarget.ToString(3)}else{'1.10.1'}
+if($StableTarget -and ((Test-Path "$root\Cache") -or (Test-Path "$root\Development") -or (Test-Path "$root\Data\updates.xml"))){throw 'Use a clean baseline with default Stable settings'}
 $run=Join-Path (Split-Path $root) ("trial-"+[guid]::NewGuid())
 Copy-Item $root $run -Recurse
 if($CandidateLauncher){
@@ -78,28 +81,31 @@ function Close-Trial($Proc){
     if(!$Proc.CloseMainWindow() -or !$Proc.WaitForExit(15000)){throw 'Could not close trial'}
 }
 function Install-Trial($Proc){
+    if($StableTarget){
+        $null=Wait-Trial {(Test-Path "$run\Cache\Stable.xml") -and (Test-Path "$run\Data\updates.xml") -and ([xml](Get-Content "$run\Data\updates.xml" -Raw)).updates.latest -eq $targetVersion} 'automatic signed Stable feed'
+    }
     Open-Updates $Proc
     Invoke-Button $Proc 'Check for Updates'
     Invoke-Button $Proc 'Update Now'
-    Start-Sleep -Milliseconds 1000
+    $null=Wait-Trial { (Find-TrialDialog $Proc) -or (Find-Button $Proc 'Update Now') } 'download and verification'
     if(!(Find-TrialDialog $Proc) -and (Find-Button $Proc 'Update Now')){Invoke-Button $Proc 'Update Now'}
-    Confirm-Dialog $Proc '1.10.1' 'OK'
+    Confirm-Dialog $Proc $targetVersion 'OK'
 }
 $launcher=Start-Process "$run\Phos.exe" -WindowStyle Hidden -PassThru
 if(!$launcher.WaitForExit(15000) -or $launcher.ExitCode){throw 'Launcher failed'}
-$app=Get-TrialApp '1.10.0'
+$app=Get-TrialApp $initial
 Install-Trial $app
-$app=Get-TrialApp '1.10.1'
+$app=Get-TrialApp $targetVersion
 Open-Updates $app
 Invoke-Button $app 'Restore Previous Version'
-Confirm-Dialog $app '1.10.0' 'OK'
-$app=Get-TrialApp '1.10.0'
+Confirm-Dialog $app $initial 'OK'
+$app=Get-TrialApp $initial
 Install-Trial $app
-$app=Get-TrialApp '1.10.1'
+$app=Get-TrialApp $targetVersion
 Close-Trial $app
 $recovery=Start-Process "$run\PhosRecovery.exe" -PassThru -WindowStyle Hidden
-Confirm-Dialog $recovery '1.10.0' 'Yes'
-$app=Get-TrialApp '1.10.0'
+Confirm-Dialog $recovery $initial 'Yes'
+$app=Get-TrialApp $initial
 Close-Trial $app
 if((Get-ChildItem "$run\Backups" -Directory).Count -ne 4){throw 'Missing backup'}
 if($CandidateLauncher -and (Get-ChildItem "$run\versions" -Directory).Count -ne 2){throw 'Duplicate program folders'}

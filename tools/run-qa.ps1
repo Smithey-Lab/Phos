@@ -35,6 +35,7 @@ try {
             Copy-Item -Destination $dir
     }
     Copy-Item -LiteralPath "$root\build.ps1" -Destination .
+    if(Test-Path "$root\LICENSE.txt"){Copy-Item -LiteralPath "$root\LICENSE.txt" -Destination .}
     Get-ChildItem -LiteralPath "$root\Sample Songs" -Recurse -File |
         Where-Object { $_.Extension -in '.pptx','.ppsx','.pptm' } | ForEach-Object {
             $dest = Join-Path $run ($_.FullName.Substring($root.Length+1))

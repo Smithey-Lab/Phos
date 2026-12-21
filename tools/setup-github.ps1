@@ -9,10 +9,11 @@ if($Push){
     $login=& gh api user --jq .login
     if($LASTEXITCODE -or $login -cne $owner){throw 'Sign in to GitHub CLI as Smithey-Lab.'}
 }
-$public=@('README.md','CHANGELOG.md','SECURITY.md','channels/README.md','.github/ISSUE_TEMPLATE/bug.yml','.github/ISSUE_TEMPLATE/feature.yml')
+$public=@('README.md','LICENSE.txt','CHANGELOG.md','SECURITY.md','channels/README.md','.github/ISSUE_TEMPLATE/bug.yml','.github/ISSUE_TEMPLATE/feature.yml')
 $private=@('build.ps1','.gitignore','.github/workflows/verify.yml','docs/TESTING.md','docs/RELEASE.md','docs/PHOS-UPDATE-PLAN.md',
     'tools/run-qa.ps1','tools/test-update.ps1','tools/test-package.ps1','tools/release.ps1','tools/test-render.ps1','tools/test-connect.ps1','tools/test-powerpoint.ps1','tools/OfficeTest.cs','tools/set-version.ps1','tools/setup-github.ps1')
 $private+=@('tools/build-upgrade-pair.ps1','tools/test-upgrade.ps1')
+$private+=@('LICENSE.txt','docs/SOURCE.md','docs/1.10.2.md','Update/metadata.pub.xml','tools/promote.ps1','tools/ship.ps1')
 $private+=@($public | ForEach-Object {"Distribution/$_"})
 $private+=@(git ls-files --cached --others --exclude-standard -- src Presenter Update | Where-Object {$_ -match '\.(cs|ps1|xaml|manifest|ico)$'})
 function New-PhosRepo($Name,$Visibility,$Source,$Files){
@@ -26,8 +27,8 @@ function New-PhosRepo($Name,$Visibility,$Source,$Files){
         New-Item -ItemType Directory -Path (Split-Path -Parent $target) -Force | Out-Null
         Copy-Item -LiteralPath (Join-Path $Source $file) -Destination $target -Force
     }
-    if($Visibility -eq 'private'){
-        Copy-Item "$root\docs\RELEASE.md" "$dest\README.md" -Force
+    if($Name -eq 'Phos'){
+        Copy-Item "$root\docs\SOURCE.md" "$dest\README.md" -Force
         $Files+=@('README.md')
     }
     git -C $dest -c core.autocrlf=false add -- @Files
@@ -63,5 +64,5 @@ function New-PhosRepo($Name,$Visibility,$Source,$Files){
         if($LASTEXITCODE){Write-Warning 'Check vulnerability reporting settings.'}
     }
 }
-New-PhosRepo Phos private $root $private
+New-PhosRepo Phos public $root $private
 if(!$PrivateOnly){New-PhosRepo Phos-Releases public "$root\Distribution" $public}

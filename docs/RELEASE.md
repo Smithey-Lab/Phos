@@ -1,6 +1,6 @@
 # Phos for Windows
 
-Private source and build instructions for Phos and Phos Presenter. Use Windows PowerShell 5.1 on 64-bit Windows with .NET Framework 4.8, Windows metadata, and Git. Public materials live under Distribution. Keep all church files, test corpora, credentials, publisher records and signed binaries outside Git.
+Build and release instructions for Phos and Phos Presenter. Use Windows PowerShell 5.1 on 64-bit Windows with .NET Framework 4.8, Windows metadata, and Git. Public materials live under Distribution. Keep all church files, test corpora, credentials, publisher records and signed binaries outside Git.
 
 ## Local verification
 
@@ -12,7 +12,7 @@ Private source and build instructions for Phos and Phos Presenter. Use Windows P
 
 ## Private upgrade rehearsal
 
-On an interactive Windows desktop with Phos and Presenter closed, run `./tools/build-upgrade-pair.ps1` in Windows PowerShell. The script reads the original 1.10.0 snapshot from the private Git history, rebuilds it and the candidate with one disposable in-memory RSA key, verifies both packages and prints an isolated path. Previous development installations have unrelated keys. They cannot consume these test packages.
+On an interactive Windows desktop with Phos and Presenter closed, run `./tools/build-upgrade-pair.ps1` in Windows PowerShell. The script reads the original 1.10.0 snapshot from Git history, rebuilds it and the candidate with one disposable in-memory RSA key, verifies both packages and prints an isolated path. Previous development installations have unrelated keys. They cannot consume these test packages.
 
 For the 1.10.1 rehearsal run `./tools/test-upgrade.ps1 -Pair <path>` from the local checkout with the sample decks available. Test windows will appear. The test opens Settings, checks a local signed feed, confirms an update, uses in-app rollback, upgrades again, and runs standalone recovery. Each transition checks the running program and Presenter versions, settings, usage and a sample deck. It verifies the contents of all four backups. The original 1.10.0 launcher remains in place for this run and can retain an extra copy on repeat installations.
 
@@ -20,17 +20,28 @@ Repeat with `-CandidateLauncher` to check the new launcher and verify that reins
 
 ## Release authority
 
-Use a dedicated Windows signing account. Enroll a separate non-exportable RSA signing key (at least 3072 bits) for metadata in CurrentUser/My. Protect it and arrange recovery before releasing. Keep the same public metadata key across builds. Key replacement requires a planned trust transition. Use a trusted code-signing certificate in the same user's certificate store with Windows SDK signtool and the publisher's HTTPS timestamp service. Keep the private keys out of GitHub and Phos. Confirm publisher identity, distribution rights, third-party notices and reviewed terms first.
+Use the maintained Windows account on the signing workstation. The public key in Update/metadata.pub.xml is pinned in each official installation. The matching RSA key is in the publisher's Windows certificate store. Never send the private key to GitHub. Back it up with a strong password to a separate secure offline device before retiring the workstation. Replacing this key without a planned trust transition will strand older installations.
 
-Use `./tools/set-version.ps1 1.10.1` for the next build. Allocate each release a unique increasing three-part number, including Beta. Stable and Beta have distinct signed feeds. A Beta build needs a subsequent higher Stable version to return automatically to Stable. Development is local only. Place a signed development.xml and the matching update ZIP under Development next to the launcher for private staged checks.
-
-From a reviewed checkout with the local corpus, run the following in Windows PowerShell with your environment variables set to the certificate thumbprints, timestamp service and reviewed local documents.
+Publishing uses a separate explicit command. Ordinary pushes and the verification workflow never deliver updates. Use a unique, increasing three-part version number across Stable and Beta. Review changes, test on Windows, and write a short release note in UTF-8. Close Phos and Presenter. The signing workstation must have the separate local regression corpus.
 
 ```powershell
-./tools/release.ps1 -Channel Stable -MetadataThumbprint $env:PHOS_METADATA -PublisherThumbprint $env:PHOS_PUBLISHER -TimestampUrl $env:PHOS_TIMESTAMP -ApprovedTerms $env:PHOS_TERMS -Notes $env:PHOS_NOTES
+# Example for a future version. Omit -Publish and -ConfirmTag to build and verify only.
+./tools/ship.ps1 -Version 1.10.3 -Notes ./docs/1.10.3.md -Publish -ConfirmTag v1.10.3
 ```
 
-Review the outputs in dist. Verify all Windows signatures, asset contents, manual checklist, migration, live protection, recovery, real display routing, Presenter and service rehearsal. Only after approval, repeat with `-Publish -ConfirmTag v1.10.0` for the initial stable release. This rebuilds, tests and signs before creating a draft, publishing it and advancing channels/stable.xml. For Beta use the exact tag vX.Y.Z-beta. The CLI account must have write access to Phos-Releases. No release secrets are stored in Actions. No pushes trigger releases. If promotion fails, verify the existing release and upload its signed feed separately. Never reuse a released version or edit signed metadata. Feeds currently expire after 90 days. Reissue signed metadata before expiry or release a newer build.
+Use -Channel Beta and a tag ending in -beta for volunteer testers. The script updates version files, runs local tests, builds packages, signs the feed and checksums, verifies a draft's asset list and hashes, publishes and advances the channel. First releases use signed metadata only. To add Windows Authenticode later, use release.ps1 with separate publisher and metadata thumbprints and an HTTPS timestamp URL instead of -MetadataOnly.
+
+Keep the contents of each original dist release folder unchanged. After an interrupted upload, review the draft and use the following command with the original folder. No asset overwrites are allowed. Without -Publish the command only verifies the package.
+
+```powershell
+./tools/promote.ps1 -Folder $folder -ConfirmTag v1.10.2 -Publish
+```
+
+Signed channels expire after 90 days. For quiet periods, refresh the current channel within 75 days using the original folder. This updates the signature and issue time while retaining the same version and package. Expiration only affects checks. Installed copies still run, and checks resume when a valid channel is available.
+
+```powershell
+./tools/promote.ps1 -Folder $folder -ConfirmTag v1.10.2 -Refresh -Publish
+```
 
 ## Recovery and limits
 

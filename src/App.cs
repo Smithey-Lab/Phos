@@ -77,7 +77,9 @@ namespace Phos
             if (args.Length >= 2 && args[0] == "--operator-test") return OperatorWindow.OperatorTest(args[1], args.Contains("--stress"));
             if (args.Length >= 2 && args[0] == "--screens-test") return Tools.ScreensTest(args[1]);
             if (args.Length >= 2 && args[0] == "--help-test") return OperatorWindow.HelpTest(args[1]);
+#if !PHOS_DESKTOP
             if (args.Length >= 2 && args[0] == "--lyrics-test") return LyricsTest.Run(args);
+#endif
 
             // Keep the screen awake while the program is open (no sleep or screen saver mid-song).
             Native.SetThreadExecutionState(Native.ES_CONTINUOUS | Native.ES_DISPLAY_REQUIRED | Native.ES_SYSTEM_REQUIRED);

@@ -22,7 +22,9 @@ $manifest = @("/win32manifest:$PSScriptRoot\src\app.manifest", "/win32icon:$PSSc
 $opts = @('/nologo', '/codepage:65001')
 
 if ($PublicKey) { $opts += "/resource:$PublicKey,update.pub" }
-& $csc $opts /optimize+ /target:winexe $manifest "/out:$out\Phos.exe" $refs $src
+if (Test-Path "$PSScriptRoot\LICENSE.txt") { $opts += "/resource:$PSScriptRoot\LICENSE.txt,LICENSE.txt" }
+$appSources=@($src | Where-Object { [IO.Path]::GetFileName($_) -ne 'LyricsTest.cs' })
+& $csc $opts /define:PHOS_DESKTOP /optimize+ /target:winexe $manifest "/out:$out\Phos.exe" $refs $appSources
 if ($LASTEXITCODE -ne 0) { throw 'Build failed' }
 # Same program as a console build, used for the --render / --shot / --notes-test helpers.
 & $csc $opts /target:exe $manifest "/out:$out\Phos-test.exe" $refs $src

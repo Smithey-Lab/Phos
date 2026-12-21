@@ -13,6 +13,7 @@ $files += "$PSScriptRoot\Capture\Capture.cs"
 $files += "$PSScriptRoot\Capture\Audio.cs"
 $options = @('/nologo','/codepage:65001','/optimize+',"/win32manifest:$PSScriptRoot\app.manifest",
              "/win32icon:$PSScriptRoot\..\src\app.ico","/resource:$PSScriptRoot\Main.xaml,Main.xaml")
+if(Test-Path "$PSScriptRoot\..\LICENSE.txt"){$options+="/resource:$PSScriptRoot\..\LICENSE.txt,LICENSE.txt"}
 & "$fw\csc.exe" @options /target:winexe "/out:$out\PhosPresenter.exe" @refs @files
 if ($LASTEXITCODE) { throw 'Presenter build failed' }
 if ($Test) {

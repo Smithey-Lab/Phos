@@ -6,7 +6,7 @@ Windows presentation software for churches that already keep songs in PowerPoint
 
 [Stable releases](https://github.com/Smithey-Lab/Phos-Releases/releases/latest) · [All releases and test builds](https://github.com/Smithey-Lab/Phos-Releases/releases)
 
-If there is no stable release listed, public downloads are still pending. This repository contains distribution information. GitHub's automatic source archives do not install Phos.
+Choose a release asset below. GitHub's automatic source archives do not install Phos. The [application source](https://github.com/Smithey-Lab/Phos) is available under the [MIT license](LICENSE.txt). No songs are included.
 
 | Choose | For |
 | --- | --- |
@@ -15,7 +15,7 @@ If there is no stable release listed, public downloads are still pending. This r
 | PhosPresenter.exe | A guest presenting from a supported Windows computer |
 | Phos-Update | Managed by Phos. Leave this file to Software Updates |
 
-Review the release notes and terms before installing. Verify the publisher shown by Windows. Stop if Windows reports an unexpected publisher or an invalid signature.
+The first release uses signed update metadata and SHA-256 checksums. Windows may report an unknown publisher because the executables have no Authenticode signature. Only download from this repository. Compare the file's SHA-256 hash with SHA256SUMS.txt before installing. Respect your computer's security policy. Stop if a hash differs.
 
 ## Before the first service
 
