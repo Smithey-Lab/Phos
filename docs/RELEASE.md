@@ -20,7 +20,7 @@ Repeat with `-CandidateLauncher` to check the new launcher and verify that reins
 
 ## Release authority
 
-Use the maintained Windows account on the signing workstation. The public key in Update/metadata.pub.xml is pinned in each official installation. The matching RSA key is in the publisher's Windows certificate store. Never send the private key to GitHub. Back it up with a strong password to a separate secure offline device before retiring the workstation. Replacing this key without a planned trust transition will strand older installations.
+Use the maintained Windows account on the signing workstation. The public key in Update/metadata.pub.xml is pinned in each official installation. The matching RSA key is in the publisher's Windows certificate store. Never send the private key to GitHub. Back it up with a strong password to a separate secure offline device before retiring the workstation. Replacing this key without a planned trust transition will strand older installations. To create an encrypted archive, use ./tools/backup-update-key.ps1 -Destination E:\ with a secure offline drive and store the password separately. Never include the archive in a repository or installation.
 
 Publishing uses a separate explicit command. Ordinary pushes and the verification workflow never deliver updates. Use a unique, increasing three-part version number across Stable and Beta. Review changes, test on Windows, and write a short release note in UTF-8. Close Phos and Presenter. The signing workstation must have the separate local regression corpus.
 
@@ -29,7 +29,7 @@ Publishing uses a separate explicit command. Ordinary pushes and the verificatio
 ./tools/ship.ps1 -Version 1.10.3 -Notes ./docs/1.10.3.md -Publish -ConfirmTag v1.10.3
 ```
 
-Use -Channel Beta and a tag ending in -beta for volunteer testers. The script updates version files, runs local tests, builds packages, signs the feed and checksums, verifies a draft's asset list and hashes, publishes and advances the channel. First releases use signed metadata only. To add Windows Authenticode later, use release.ps1 with separate publisher and metadata thumbprints and an HTTPS timestamp URL instead of -MetadataOnly.
+Use -Channel Beta and a tag ending in -beta for volunteer testers. The script updates version files, snapshots the source and local test corpus, runs local tests, builds packages, signs the feed and checksums, verifies a draft's asset list and hashes, publishes and advances the channel. First releases use signed metadata only. To add Windows Authenticode later, use release.ps1 with separate publisher and metadata thumbprints and an HTTPS timestamp URL instead of -MetadataOnly.
 
 Keep the contents of each original dist release folder unchanged. After an interrupted upload, review the draft and use the following command with the original folder. No asset overwrites are allowed. Without -Publish the command only verifies the package.
 
