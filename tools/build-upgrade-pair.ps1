@@ -32,4 +32,3 @@ try {
     }
 } finally { $shared.Dispose() }
 Write-Host "Pair prepared at $pair\Phos"
-
